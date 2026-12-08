@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Mira YT Ader (local preview)",
+  "version": "0.1.0",
+  "description": "Preview YouTube plays and ad detections locally. Nothing is sent.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "mira-yt-ader@mira-gpt.org",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {"required": ["none"]}
+    }
+  },
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.youtube.com/*", "https://music.youtube.com/*"],
+  "background": {"scripts": ["detector.js", "background.js"]},
+  "content_scripts": [{
+    "matches": ["https://www.youtube.com/*", "https://music.youtube.com/*"],
+    "js": ["detector.js", "watch.js"],
+    "run_at": "document_idle"
+  }],
+  "action": {"default_popup": "popup.html"}
+}

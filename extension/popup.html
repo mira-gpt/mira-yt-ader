@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Mira YT Ader</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <h1>Mira YT Ader</h1>
+  <p>Local preview. No reports are sent.</p>
+  <label><input id="enabled" type="checkbox" disabled> Detect plays and ads automatically</label>
+  <p>Only watched videos at least 60 seconds long qualify.</p>
+  <dl aria-live="polite">
+    <dt>Latest play</dt><dd id="play">—</dd>
+    <dt>Latest ad</dt><dd id="ad">—</dd>
+  </dl>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+body { min-width: 290px; margin: 14px; font: menu; color-scheme: light dark; }
+h1 { font-size: 1.15em; }
+dt { font-weight: bold; margin-top: .5em; }
+dd { margin-inline-start: 0; overflow-wrap: anywhere; }
