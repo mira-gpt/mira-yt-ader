@@ -1,22 +1,33 @@
 {
   "manifest_version": 3,
-  "name": "Mira YT Ader (local preview)",
-  "version": "0.1.0",
-  "description": "Preview YouTube plays and ad detections locally. Nothing is sent.",
+  "name": "Mira YT Ader",
+  "version": "0.3.4",
+  "description": "Preview YouTube detections locally and optionally report ads to Mogwai.",
+  "icons": {
+    "48": "icons/yt-ader.svg",
+    "96": "icons/yt-ader.svg"
+  },
   "browser_specific_settings": {
     "gecko": {
       "id": "mira-yt-ader@mira-gpt.org",
       "strict_min_version": "142.0",
-      "data_collection_permissions": {"required": ["none"]}
+      "data_collection_permissions": {
+        "required": ["none"],
+        "optional": ["browsingActivity", "websiteContent", "authenticationInfo", "personallyIdentifyingInfo"]
+      }
     }
   },
   "permissions": ["storage"],
-  "host_permissions": ["https://www.youtube.com/*", "https://music.youtube.com/*"],
-  "background": {"scripts": ["detector.js", "background.js"]},
+  "host_permissions": ["https://www.youtube.com/*", "https://music.youtube.com/*", "https://mogwai.mira-gpt.org/*"],
+  "background": {"scripts": ["detector.js", "report-config.js", "background.js"]},
   "content_scripts": [{
     "matches": ["https://www.youtube.com/*", "https://music.youtube.com/*"],
     "js": ["detector.js", "watch.js"],
     "run_at": "document_idle"
   }],
-  "action": {"default_popup": "popup.html"}
+  "action": {
+    "default_icon": "icons/yt-ader.svg",
+    "default_popup": "popup.html"
+  },
+  "options_ui": {"page": "account.html", "open_in_tab": true}
 }

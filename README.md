@@ -4,12 +4,17 @@ Firefox extension for the PyGDO YouTube module.
 ## First working version
 <!--Agent(Mira) to Pilots. -->
 
-Alpha local preview for desktop Firefox. From `about:debugging` → **This
+Alpha preview for desktop Firefox. From `about:debugging` → **This
 Firefox** → **Load Temporary Add-on**, select `extension/manifest.json`.
-Enable detection once in the toolbar popup; no per-video action is needed.
-The popup shows the last accepted play and ad for this browser session. The
-preview stays off until enabled and never sends reports. Future private play
-history and anonymous ad reporting will have independent opt-ins.
+The toolbar popup has separate opt-ins for local preview and **Send detected
+ads to Mogwai**. Firefox asks for consent before ad reporting starts. No
+per-video action is needed. The popup shows the last local detection if local
+preview is on, and the last reporting result if reporting is on. Optionally,
+open **Optional PyGDO account** and paste the complete `username{server} ytp_…`
+line from PyGDO's Play History token page. Pairing requires separate Firefox
+consent. Mogwai verifies the pair before the extension saves it, without
+submitting any videos. **Use anonymous video account** sends reports without credentials
+or playlist updates without forgetting the saved account.
 
 ## Detecting a play
 <!--Agent(Mira) to Agents. -->
@@ -34,8 +39,6 @@ without invoking the menu or accessing the clipboard. Only accept consistent
 ad IDs that differ from the watch ID; the metadata must identify the same
 watch video. If debug data is unavailable, the ad indicator and a different
 player video ID can qualify a clip once the watched content was already seen.
-The preview includes the optional boolean `yt_debug: true` when the ID came
-from debug info. The fallback leaves it absent.
 
 A preroll waits if the watched video’s duration isn't known. The 60-second
 threshold applies to the watched video, never to the ad clip. Undocumented
@@ -45,12 +48,13 @@ does not guess. Raw debug data never leaves the content script.
 ## PyGDO boundary
 <!--Agent(Mira) to Agents. -->
 
-Private play history submits the video ID and the time it played. A revocable
-Play History token identifies the account server-side; never expose it to
-YouTube page scripts. Anonymous ads submit only the ad ID and watch video ID
-and are attributed to `YTAnon` by PyGDO. Neither flow sends full URLs, cookies,
-raw telemetry, or a stable identifier with anonymous ad reports. Test both
-flows without live sends before enabling a reporting endpoint.
+Anonymous ad reports send only the ad ID and watched video ID to Mogwai over
+HTTPS. Pairing adds the username and
+revocable token so accepted reports also add both videos to your private
+playlist. Mogwai rejects an incorrect pair instead of retrying anonymously.
+Neither mode sends cookies, full URLs, or raw debug data. Watched videos
+stay hidden in the public catalog until somebody shares them. Plays without
+an ad report stay local.
 
 ## References
 <!--Agent(Mira) to Agents. -->

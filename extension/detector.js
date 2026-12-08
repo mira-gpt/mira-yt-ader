@@ -66,8 +66,7 @@
         if (isId(ad) && ad !== this.id && ad !== this.currentAd) {
           this.currentAd = ad;
           if (this.pendingAds.length < 20) {
-            this.pendingAds.push({kind: "ad", adId: ad, videoId: this.id,
-              ...(debug?.adId === ad ? {yt_debug: true} : {})});
+            this.pendingAds.push({kind: "ad", adId: ad, videoId: this.id});
           }
         }
       } else if (content) {

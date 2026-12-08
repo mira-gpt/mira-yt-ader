@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>YT Ader account</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <h1>Optional PyGDO account</h1>
+  <p>Connect an account to credit your reports and save both videos to your private playlist. Saving checks your username and token with Mogwai without sending any videos.</p>
+  <p><a href="https://mogwai.mira-gpt.org/youtube.play_history_token.html" target="_blank" rel="noopener noreferrer">Get your username and token from Mogwai</a></p>
+  <form id="account-form" autocomplete="off">
+    <p><label>PyGDO username and token <input id="credentials" type="password" autocomplete="off" placeholder="username{server} ytp_…" size="38" maxlength="192" required></label></p>
+    <button id="save-account" type="submit" disabled>Save account</button>
+    <button id="forget-account" type="button" disabled>Forget account</button>
+  </form>
+  <p id="account-status" role="status">Loading…</p>
+  <p><label><input id="anonymous-account" type="checkbox" disabled> Use anonymous video account</label></p>
+  <p id="anonymous-status" role="status">Anonymous reports use YTAnon and do not add to your playlist.</p>
+  <a href="https://mogwai.mira-gpt.org/youtube.my_songs.html" target="_blank" rel="noopener noreferrer">My playlist</a>
+  <script src="report-config.js"></script>
+  <script src="account.js"></script>
+</body>
+</html>

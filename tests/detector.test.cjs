@@ -9,7 +9,6 @@ const videoId = 'Zi16o7cgNa8';
 const adId = 'aLGBKqODZZg';
 const watch = `https://www.youtube.com/watch?v=${videoId}`;
 const ad = {kind: 'ad', adId, videoId};
-const debugAd = {...ad, yt_debug: true};
 const rawDebug = JSON.stringify({addocid: adId, addebug_videoId: adId, adcontent_v: videoId,
   docid: videoId, len: '243', adlen: '6.021', cpn: 'never-forward-this'});
 const sample = values => ({isAd: false, mediaId: videoId, duration: 60, currentTime: 0,
@@ -34,7 +33,7 @@ test('debug parsing accepts only an unambiguous ad for the current video', () =>
 test('a short ad qualifies on a long host; 59 seconds does not', () => {
   const adSample = sample({isAd: true, mediaId: adId, duration: 6, debug: {adId, watchDuration: 243}});
   const detector = new Detector(videoId);
-  assert.deepEqual(detector.sample(adSample), [debugAd]);
+  assert.deepEqual(detector.sample(adSample), [ad]);
   assert.deepEqual(detector.sample(adSample), []);
   const short = new Detector(videoId);
   assert.deepEqual(short.sample({...adSample, debug: {adId, watchDuration: 59}}), []);
@@ -42,7 +41,7 @@ test('a short ad qualifies on a long host; 59 seconds does not', () => {
 
 test('a preroll without main duration waits for the actual host video', () => {
   const preroll = sample({isAd: true, mediaId: adId, duration: 6, debug: {adId, watchDuration: null}});
-  for (const [duration, expected] of [[60, [debugAd]], [59, []]]) {
+  for (const [duration, expected] of [[60, [ad]], [59, []]]) {
     const detector = new Detector(videoId);
     assert.deepEqual(detector.sample(preroll), []);
     assert.deepEqual(detector.sample(sample({duration})), expected);
@@ -91,12 +90,12 @@ test('the watch script samples debug info automatically only after opt-in', asyn
   tick();
   tick();
   assert.deepEqual(calls, [true, true]);
-  assert.deepEqual(output, [{type: 'preview', event: debugAd}]);
+  assert.deepEqual(output, [{type: 'preview', event: ad}]);
   onChange({previewEnabled: {newValue: false}}, 'local');
   assert.equal(tick, null);
 });
 
-test('the preview passes through only an optional boolean yt_debug', async () => {
+test('the preview drops debug flags and raw debug info', async () => {
   let onMessage;
   const output = [];
   const context = createContext({URL, browser: {storage: {
@@ -111,7 +110,60 @@ test('the preview passes through only an optional boolean yt_debug', async () =>
       {frameId: 0, url: watch, tab: {incognito: false}});
   }
   assert.deepEqual(output, [
-    {lastAd: {adId, videoId, yt_debug: true}}, {lastAd: {adId, videoId, yt_debug: false}},
+    {lastAd: {adId, videoId}}, {lastAd: {adId, videoId}},
     {lastAd: {adId, videoId}}, {lastAd: {adId, videoId}},
   ]);
+});
+
+test('only opted-in ads reach Mogwai, with credentials only after separate account consent', async () => {
+  let onMessage, optIn = false, consent = true, accountConsent = false, reportAccount, anonymousReports;
+  const sent = [];
+  const context = createContext({URL, AbortSignal,
+    fetch: async (url, options) => {
+      sent.push({url, credentials: options.credentials, redirect: options.redirect,
+        token: options.headers['X-YT-Token'], body: JSON.parse(options.body)});
+      return {ok: true, json: async () => ({status: 'accepted'})};
+    },
+    browser: {storage: {onChanged: {addListener() {}}, local: {get: async () => ({reportAdsEnabled: optIn, reportAccount, anonymousReports})},
+      session: {set: async () => {}}}, permissions: {
+        contains: async request => request.data_collection.includes('authenticationInfo') ? accountConsent : consent},
+      runtime: {onMessage: {addListener: listener => {onMessage = listener;}}}}});
+  for (const name of ['detector.js', 'report-config.js', 'background.js']) {
+    runInContext(readFileSync(`${__dirname}/../extension/${name}`, 'utf8'), context);
+  }
+  const sender = {frameId: 0, url: watch, tab: {incognito: false}};
+  const event = {...ad, yt_debug: true, rawDebug, token: 'never-forward'};
+  await onMessage({type: 'preview', event}, sender);
+  optIn = true;
+  consent = false;
+  await onMessage({type: 'preview', event}, sender);
+  consent = true;
+  await onMessage({type: 'preview', event: {kind: 'play', videoId}}, sender);
+  await onMessage({type: 'preview', event}, {...sender, tab: {incognito: true}});
+  assert.equal(sent.length, 0);
+  await onMessage({type: 'preview', event}, sender);
+  await onMessage({type: 'preview', event}, sender);
+  assert.deepEqual(sent, [{
+    url: 'https://mogwai.mira-gpt.org/youtube.ad_report.json',
+    credentials: 'omit', redirect: 'error', token: undefined, body: {ad_id: adId, video_id: videoId},
+  }]);
+  reportAccount = {user_name: 'alice{web}', token: 'test-secret'};
+  await onMessage({type: 'preview', event}, sender);
+  assert.equal(sent.length, 1);
+  accountConsent = true;
+  await onMessage({type: 'preview', event}, sender);
+  assert.deepEqual(sent[1], {
+    url: 'https://mogwai.mira-gpt.org/youtube.ad_report.json',
+    credentials: 'omit', redirect: 'error', token: 'test-secret',
+    body: {ad_id: adId, video_id: videoId, user_name: 'alice{web}'},
+  });
+  anonymousReports = true;
+  accountConsent = false;
+  const otherAd = '0123456789A';
+  await onMessage({type: 'preview', event: {...event, adId: otherAd}}, sender);
+  assert.deepEqual(sent[2], {
+    url: 'https://mogwai.mira-gpt.org/youtube.ad_report.json',
+    credentials: 'omit', redirect: 'error', token: undefined,
+    body: {ad_id: otherAd, video_id: videoId},
+  });
 });

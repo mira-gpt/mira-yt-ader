@@ -52,13 +52,19 @@
   }
 
   let revision = 0;
+  let previewEnabled = false, reportAdsEnabled = false;
+  function updateOptions(options) {
+    if (Object.hasOwn(options, "previewEnabled")) previewEnabled = options.previewEnabled === true;
+    if (Object.hasOwn(options, "reportAdsEnabled")) reportAdsEnabled = options.reportAdsEnabled === true;
+    setEnabled(previewEnabled || reportAdsEnabled);
+  }
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.previewEnabled) {
+    if (area === "local" && (changes.previewEnabled || changes.reportAdsEnabled)) {
       revision++;
-      setEnabled(changes.previewEnabled.newValue);
+      updateOptions(Object.fromEntries(Object.entries(changes).map(([key, value]) => [key, value.newValue])));
     }
   });
-  browser.storage.local.get("previewEnabled").then(({previewEnabled}) => {
-    if (!revision) setEnabled(previewEnabled);
+  browser.storage.local.get(["previewEnabled", "reportAdsEnabled"]).then(options => {
+    if (!revision) updateOptions(options);
   }).catch(() => {});
 })();
